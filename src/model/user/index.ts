@@ -5,10 +5,11 @@ const router = Router();
 const controller = new Controller();
 
 router.get("/", controller.getAllUser);
-router.get("/search", controller.getUser);
 router.get("/:id", controller.getUserById);
 
 router.post("/", controller.createUser);
+router.post("/login", controller.login);
+router.post("/register", controller.register);
 
 router.put("/:id", controller.updateUser);
 

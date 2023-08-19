@@ -1,10 +1,17 @@
 import { Algorithm, JwtPayload, Secret, sign, verify } from "jsonwebtoken";
+import fs from "node:fs";
 
-if (!process.env.NEXT_PRIVATE_KEY) throw new Error("Secret key not found");
-if (!process.env.NEXT_PUBLIC_KEY) throw new Error("Certificate not found");
+// if (!process.env.NEXT_PRIVATE_KEY) throw new Error("Secret key not found");
+// if (!process.env.NEXT_PUBLIC_KEY) throw new Error("Certificate not found");
 
-const SECRET: Secret = process.env.NEXT_PRIVATE_KEY;
-const CERT: Secret = process.env.NEXT_PUBLIC_KEY;
+// const SECRET: Secret = process.env.NEXT_PRIVATE_KEY;
+// const CERT: Secret = process.env.NEXT_PUBLIC_KEY;
+
+const SECRET: Secret = fs.readFileSync("keys/private_key.pem");
+const CERT: Secret = fs.readFileSync("keys/public_key.pem");
+
+if (!SECRET) throw new Error("Secret key not found");
+if (!CERT) throw new Error("Certificate not found");
 
 const algorithm: Algorithm = "RS256";
 
@@ -14,12 +21,12 @@ const isJwtPayload = (obj: any): obj is JwtPayload => {
 
 const generateToken = async (payload: {
   user: string;
-  role: string;
 }): Promise<[currentToken: string, refreshToken: string]> => {
-  const { user, role } = payload;
+  console.log(SECRET);
+  const { user } = payload;
   return [
-    sign({ user, role }, SECRET, { algorithm, expiresIn: "1h" }),
-    sign({ user, role }, SECRET, { algorithm, expiresIn: "7d" }),
+    sign({ user }, SECRET, { algorithm, expiresIn: "1h" }),
+    sign({ user }, SECRET, { algorithm, expiresIn: "7d" }),
   ];
 };
 
