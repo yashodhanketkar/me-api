@@ -4,12 +4,17 @@ import (
 	"log"
 	"net/http"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yashodhanketkar/meapi/src/research"
 )
 
 type Middleware func(http.Handler) http.Handler
 
-func Start() {
+func Start(db *pgxpool.Pool) {
 	mux := http.NewServeMux()
+
+	handleRegisters(mux, db)
 	handler := addMiddleware(mux, logger)
 
 	server := &http.Server{
@@ -27,4 +32,8 @@ func Start() {
 	}()
 
 	exit(server)
+}
+
+func handleRegisters(mux *http.ServeMux, db *pgxpool.Pool) {
+	research.Register(mux, db)
 }

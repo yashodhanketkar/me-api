@@ -2,7 +2,7 @@ PROJECT_NAME := meapi
 
 .PHONY: dev run build test
 
-default: help
+default: dev
 
 dev:
 	@go run main.go

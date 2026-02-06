@@ -2,7 +2,6 @@ package research
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,11 +11,10 @@ import (
 func CreateMocker(t *testing.T) (context.Context, *pgxpool.Pool, func()) {
 	t.Helper()
 
-	// testDBURL := "postgres://postgres:postgres@localhost:5432/meapi_test?sslmode=disable"
-	testDBURL := os.Getenv("PG_MEAPI_TEST")
+	db_url := "postgres://postgres:postgres@localhost:5432/meapi_test?sslmode=disable"
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, testDBURL)
+	pool, err := pgxpool.New(ctx, db_url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +31,7 @@ func TestRepository(t *testing.T) {
 	ctx, pool, cleanup := CreateMocker(t)
 	defer cleanup()
 
-	repo := NewRepository(pool)
+	repo := newRepository(pool)
 	t.Run("Successfully inserted research", func(t *testing.T) {
 		research := Research{
 			Name:        "Test Research",

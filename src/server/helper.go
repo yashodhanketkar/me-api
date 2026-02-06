@@ -33,9 +33,3 @@ func addMiddleware(handler http.Handler, next ...Middleware) http.Handler {
 
 	return handler
 }
-
-func addRouters(mux *http.ServeMux, routers ...func(mux *http.ServeMux)) {
-	for _, r := range routers {
-		r(mux)
-	}
-}
