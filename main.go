@@ -7,38 +7,34 @@ import (
 	"github.com/yashodhanketkar/meapi/src/users"
 )
 
-func main() {
-	config.ConnectMongo()
-	r := http.NewServeMux()
-	r.Handle("/", users.Routes(r))
-	// r := routes.SetupUserRoutes()
-	http.ListenAndServe(":5000", r)
-
-	// server.Start(db)
+type Endpoint struct {
+	prefix  string
+	handler func() *http.ServeMux
 }
 
-// func getDB() *pgxpool.Pool {
-// 	env := utils.NewEnv()
-// 	if err := env.Load(".env.dev"); err != nil {
-// 		log.Fatal(err)
-// 	}
+func main() {
+	config.ConnectMongo()
+	mainMux := http.NewServeMux()
+	routeStaging(mainMux)
+	http.ListenAndServe(":5000", mainMux)
+}
 
-// 	db_url, err := env.Get("DB_URL")
-// 	if err != nil {
-// 		log.Fatal(err)
-// 	}
+func routeStaging(mainMux *http.ServeMux) {
+	var endpoints = []Endpoint{
+		{"/users", users.Routes},
+	}
 
-// 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-// 	defer cancel()
+	for i := range endpoints {
+		RegisterRoutes(mainMux, endpoints[i])
+	}
+}
 
-// 	db, err := pgxpool.New(context.Background(), db_url)
-// 	if err != nil {
-// 		log.Fatal(err)
-// 	}
+func RegisterRoutes(p *http.ServeMux, e Endpoint) {
+	pattern := e.prefix
 
-// 	if err := db.Ping(ctx); err != nil {
-// 		log.Fatal("Unable to reach database: ", err)
-// 	}
+	if pattern[len(pattern)-1] != '/' {
+		pattern += "/"
+	}
 
-// 	return db
-// }
+	p.Handle(e.prefix+"/", http.StripPrefix(e.prefix, e.handler()))
+}
