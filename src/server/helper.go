@@ -10,6 +10,32 @@ import (
 	"time"
 )
 
+func start(handler http.Handler) {
+	server := &http.Server{
+		Addr:         ":5000",
+		Handler:      handler,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 5 * time.Second,
+	}
+
+	func() {
+		log.Println("Starting server...")
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	exit(server)
+}
+
+func addMiddlewares(handler http.Handler, next ...Middleware) http.Handler {
+	for i := len(next) - 1; i >= 0; i-- {
+		handler = next[i](handler)
+	}
+
+	return handler
+}
+
 func exit(server *http.Server) {
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -24,12 +50,4 @@ func exit(server *http.Server) {
 	}
 
 	log.Println("Server shutdown successfully")
-}
-
-func addMiddleware(handler http.Handler, next ...Middleware) http.Handler {
-	for i := range next {
-		handler = next[i](handler)
-	}
-
-	return handler
 }

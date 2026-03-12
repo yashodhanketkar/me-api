@@ -1,62 +1,97 @@
 package users
 
 import (
-	"context"
-	"time"
-
 	"github.com/yashodhanketkar/meapi/src/config"
-	"github.com/yashodhanketkar/meapi/src/models"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type service struct {
-	col *mongo.Collection
+	repo *respository
 }
+
+var jwtHandler = config.NewJWTHandler()
 
 func newService() *service {
-	collection := config.DB.Collection("users")
-
-	return &service{col: collection}
+	return &service{repo: newRespository()}
 }
 
-func (s *service) create(user CreateUser) error {
-	return nil
-}
+func (s *service) create(user User) (*bson.ObjectID, error) {
+	hashedPassword := jwtHandler.Generate(user.Password)
+	id, err := s.repo.create(User{
+		ID:       bson.NewObjectID(),
+		Email:    user.Email,
+		Password: hashedPassword,
+	})
 
-func (s *service) list() ([]models.User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	cur, err := s.col.Find(ctx, bson.M{})
 	if err != nil {
 		return nil, err
 	}
 
-	var users []models.User
+	return &id, nil
+}
 
-	if err := cur.All(ctx, &users); err != nil {
+func (s *service) list() ([]UserDisplay, error) {
+	res, err := s.repo.findAll()
+	if err != nil {
 		return nil, err
+	}
+
+	var users = make([]UserDisplay, len(res))
+
+	for i, u := range res {
+		users[i] = *u.ToDisplay()
 	}
 
 	return users, nil
 }
 
-func (s *service) get(id string) (models.User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
+func (s *service) get(id string) (*UserDisplay, error) {
 	objId, err := bson.ObjectIDFromHex(id)
 	if err != nil {
-		return models.User{}, err
+		return nil, err
 	}
 
-	res := s.col.FindOne(ctx, bson.M{"_id": objId})
-
-	var user models.User
-	if err := res.Decode(&user); err != nil {
-		return user, err
+	user, err := s.repo.findById(objId)
+	if err != nil {
+		return nil, err
 	}
 
-	return user, nil
+	return user.ToDisplay(), nil
+}
+
+func (s *service) update(id string, input User) (*UserDisplay, error) {
+	objId, err := bson.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, err
+	}
+
+	updateData := bson.M{}
+
+	if input.Email != "" {
+		updateData["email"] = input.Email
+	}
+
+	if input.Password != "" {
+		updateData["password"] = jwtHandler.Generate(input.Password)
+	}
+
+	if err := s.repo.updateById(objId, updateData); err != nil {
+		return nil, err
+	}
+
+	return s.get(id)
+}
+
+func (s *service) delete(id string) error {
+	objId, err := bson.ObjectIDFromHex(id)
+	if err != nil {
+		return err
+	}
+
+	err = s.repo.deleteById(objId)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
