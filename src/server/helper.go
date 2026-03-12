@@ -8,6 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/yashodhanketkar/meapi/src/utils"
 )
 
 func start(handler http.Handler) {
@@ -28,7 +30,7 @@ func start(handler http.Handler) {
 	exit(server)
 }
 
-func addMiddlewares(handler http.Handler, next ...Middleware) http.Handler {
+func addMiddlewares(handler http.Handler, next ...utils.Middleware) http.Handler {
 	for i := len(next) - 1; i >= 0; i-- {
 		handler = next[i](handler)
 	}

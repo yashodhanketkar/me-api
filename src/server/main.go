@@ -8,15 +8,12 @@ import (
 )
 
 func Run(endpoints []Endpoint) {
-	// configre database connection
 	config.ConnectMongo()
-
-	// create main multiplexer and register routes
+	jwtHandler := config.NewJWTHandler()
 	mainMux := http.NewServeMux()
-	RouteStaging(mainMux, endpoints)
+	RouteStaging(mainMux, jwtHandler, endpoints)
 
-	// add middlewares
-	handler := addMiddlewares(mainMux, middlewares.Logger)
+	handler := addMiddlewares(mainMux, middlewares.Logger) // handle common middlewares
 
 	// start server
 	start(handler)

@@ -1,10 +1,12 @@
 package server
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/yashodhanketkar/meapi/src/config"
+)
 
 type Endpoint struct {
 	Prefix  string
-	Handler func() *http.ServeMux
+	Handler func(jh *config.JWTHandler) *http.ServeMux
 }
-
-type Middleware func(http.Handler) http.Handler
