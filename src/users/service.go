@@ -6,7 +6,7 @@ import (
 )
 
 type service struct {
-	repo *respository
+	repo *repository
 }
 
 func newService() *service {
@@ -29,7 +29,7 @@ func (s *service) create(user User) (*bson.ObjectID, error) {
 		return nil, err
 	}
 
-	return &id, nil
+	return id, nil
 }
 
 func (s *service) list() ([]UserDisplay, error) {

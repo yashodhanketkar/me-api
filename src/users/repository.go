@@ -9,54 +9,56 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-type respository struct {
+type repository struct {
 	col *mongo.Collection
 }
 
-func newRespository() *respository {
+func newRespository() *repository {
 	collection := config.DB.Collection("users")
-	return &respository{col: collection}
+	return &repository{col: collection}
 }
 
-func (r *respository) create(user User) (bson.ObjectID, error) {
+func (r *repository) create(user User) (*bson.ObjectID, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	cur, err := r.col.InsertOne(ctx, user)
 	if err != nil {
-		return bson.ObjectID{}, err
+		return nil, err
 	}
 
-	return cur.InsertedID.(bson.ObjectID), nil
+	id := cur.InsertedID.(bson.ObjectID)
+
+	return &id, nil
 }
 
-func (r *respository) findById(id bson.ObjectID) (User, error) {
+func (r *repository) findById(id bson.ObjectID) (*User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	res := r.col.FindOne(ctx, bson.M{"_id": id})
 	var user User
 	if err := res.Decode(&user); err != nil {
-		return user, err
+		return nil, err
 	}
 
-	return user, nil
+	return &user, nil
 }
 
-func (r *respository) findByEmail(email string) (User, error) {
+func (r *repository) findByEmail(email string) (*User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	res := r.col.FindOne(ctx, bson.M{"email": email})
 	var user User
 	if err := res.Decode(&user); err != nil {
-		return user, err
+		return nil, err
 	}
 
-	return user, nil
+	return &user, nil
 }
 
-func (r *respository) findAll() ([]User, error) {
+func (r *repository) findAll() ([]User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -73,7 +75,7 @@ func (r *respository) findAll() ([]User, error) {
 	return users, nil
 }
 
-func (r *respository) updateById(id bson.ObjectID, user bson.M) error {
+func (r *repository) updateById(id bson.ObjectID, user bson.M) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -84,7 +86,7 @@ func (r *respository) updateById(id bson.ObjectID, user bson.M) error {
 	return nil
 }
 
-func (r *respository) deleteById(id bson.ObjectID) error {
+func (r *repository) deleteById(id bson.ObjectID) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

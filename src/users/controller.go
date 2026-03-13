@@ -57,7 +57,7 @@ func (c *controller) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	exists, err := c.svc.repo.findByEmail(user.Email)
-	if err == nil || !exists.ID.IsZero() {
+	if err == nil || exists != nil {
 		http.Error(w, "User already exists", http.StatusBadRequest)
 		return
 	}
@@ -105,7 +105,7 @@ func (c *controller) login(w http.ResponseWriter, r *http.Request) {
 
 func (c *controller) update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	if id != "" {
+	if id == "" {
 		http.Error(w, "`id` is required", http.StatusBadRequest)
 		return
 	}
