@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/yashodhanketkar/meapi/src/utils"
 )
 
 type JWTHandler struct {
@@ -23,7 +24,7 @@ func NewJWTHandler() *JWTHandler {
 	}
 }
 
-func (j *JWTHandler) Generate(payload string) string {
+func (j *JWTHandler) Generate(payload *utils.JWTPayload) string {
 	claims := jwt.MapClaims{
 		"sub": payload,
 		"exp": jwt.NewNumericDate(time.Now().Add(time.Hour * 24)),
@@ -33,13 +34,13 @@ func (j *JWTHandler) Generate(payload string) string {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString([]byte(j.secret))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("Error generating JWT token: %v", err)
 	}
 
 	return tokenString
 }
 
-func (j *JWTHandler) Validate(tokenString string) (string, error) {
+func (j *JWTHandler) Validate(tokenString string) (*utils.JWTPayload, error) {
 	token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, jwt.ErrInvalidKeyType
@@ -48,16 +49,22 @@ func (j *JWTHandler) Validate(tokenString string) (string, error) {
 	})
 
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-		payload, ok := claims["sub"].(string)
+		sub, ok := claims["sub"].(map[string]interface{})
 		if !ok {
-			return "", jwt.ErrTokenInvalidClaims
+			return nil, jwt.ErrTokenInvalidClaims
 		}
-		return payload, nil
+
+		id, ok := sub["ID"].(string)
+		if !ok {
+			return nil, jwt.ErrTokenInvalidClaims
+		}
+
+		return &utils.JWTPayload{ID: id}, nil
 	}
 
-	return "", jwt.ErrTokenInvalidClaims
+	return nil, jwt.ErrTokenInvalidClaims
 }

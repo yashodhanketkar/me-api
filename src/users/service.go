@@ -9,14 +9,16 @@ type service struct {
 	repo *respository
 }
 
-var jwtHandler = config.NewJWTHandler()
-
 func newService() *service {
 	return &service{repo: newRespository()}
 }
 
 func (s *service) create(user User) (*bson.ObjectID, error) {
-	hashedPassword := jwtHandler.Generate(user.Password)
+	hashedPassword, err := config.HashPassword(user.Password)
+	if err != nil {
+		return nil, err
+	}
+
 	id, err := s.repo.create(User{
 		ID:       bson.NewObjectID(),
 		Email:    user.Email,
@@ -72,7 +74,11 @@ func (s *service) update(id string, input User) (*UserDisplay, error) {
 	}
 
 	if input.Password != "" {
-		updateData["password"] = jwtHandler.Generate(input.Password)
+		hash, err := config.HashPassword(input.Password)
+		if err != nil {
+			return nil, err
+		}
+		updateData["password"] = hash
 	}
 
 	if err := s.repo.updateById(objId, updateData); err != nil {

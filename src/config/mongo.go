@@ -23,7 +23,7 @@ func ConnectMongo() {
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("Error connecting to mongodb: %v", err)
 	}
 
 	DB = client.Database("resume")

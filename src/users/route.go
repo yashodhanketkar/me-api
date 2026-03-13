@@ -10,14 +10,17 @@ import (
 func Routes(jwtHandler *config.JWTHandler) *http.ServeMux {
 	mux := http.NewServeMux()
 	autMux := middlewares.New(mux, jwtHandler)
-	controller := newController()
+	controller := newController(jwtHandler)
 
-	mux.HandleFunc("POST /", controller.create)
+	mux.HandleFunc("POST /register/", controller.create)
+	mux.HandleFunc("POST /login/", controller.login)
+
 	mux.HandleFunc("GET /", controller.list)
 	mux.HandleFunc("GET /{id}", controller.get)
 
-	autMux.HandlerFunc("PUT /{id}", controller.update)
-	autMux.HandlerFunc("DELETE /{id}", controller.delete)
+	autMux.HandleFunc("GET /me/", controller.getSelf)
+	autMux.HandleFunc("PUT /{id}", controller.update)
+	autMux.HandleFunc("DELETE /{id}", controller.delete)
 
 	return mux
 }

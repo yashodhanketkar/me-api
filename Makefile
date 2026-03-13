@@ -11,8 +11,10 @@ run: build
 	@out/$(PROJECT_NAME)
 
 build: clean
+	@chmod +x check.sh && ./check.sh
 	@mkdir -p out
-	@go build -o out/$(PROJECT_NAME)
+	@CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o out/$(PROJECT_NAME)
+	@upx --best --lzma out/$(PROJECT_NAME)
 
 test:
 	@go test -v ./...

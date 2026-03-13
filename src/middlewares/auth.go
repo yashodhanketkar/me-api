@@ -44,6 +44,6 @@ func New(mux *http.ServeMux, handler *config.JWTHandler) *Guard {
 	return &Guard{Mux: mux, Auth: core(handler)}
 }
 
-func (g *Guard) HandlerFunc(pattern string, handler http.HandlerFunc) {
+func (g *Guard) HandleFunc(pattern string, handler http.HandlerFunc) {
 	g.Mux.Handle(pattern, g.Auth(handler))
 }

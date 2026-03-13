@@ -13,17 +13,22 @@ import (
 )
 
 func start(handler http.Handler) {
+	port := os.Getenv("PORT")
+	if port != "" {
+		port = "5000"
+	}
+
 	server := &http.Server{
-		Addr:         ":5000",
+		Addr:         ":" + port,
 		Handler:      handler,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 5 * time.Second,
 	}
 
 	func() {
-		log.Println("Starting server...")
+		log.Printf("Starting server on :%s\n", port)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatal(err)
+			log.Fatalf("Error starting server: %v", err)
 		}
 	}()
 

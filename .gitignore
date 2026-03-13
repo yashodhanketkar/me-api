@@ -46,3 +46,8 @@ Thumbs.db
 export.json
 backup/
 dev/
+
+# Environment files
+.env
+.env.prod
+.env.test
