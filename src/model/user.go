@@ -22,3 +22,7 @@ func (u User) ToDisplay() *UserDisplay {
 		Email: u.Email,
 	}
 }
+
+func (u User) GetName() string {
+	return u.Email
+}

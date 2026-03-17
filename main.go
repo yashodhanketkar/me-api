@@ -4,9 +4,8 @@ import (
 	"log"
 
 	"github.com/joho/godotenv"
-	"github.com/yashodhanketkar/meapi/src/project"
+	"github.com/yashodhanketkar/meapi/src/route"
 	"github.com/yashodhanketkar/meapi/src/server"
-	"github.com/yashodhanketkar/meapi/src/users"
 )
 
 func main() {
@@ -15,8 +14,13 @@ func main() {
 	}
 
 	var endpoints = []server.Endpoint{
-		{Prefix: "/users", Handler: users.Routes},
-		{Prefix: "/projects", Handler: project.Routes},
+		{Prefix: "/educations", Handler: route.EducationRoutes},
+		{Prefix: "/experiences", Handler: route.ExperienceRoutes},
+		{Prefix: "/projects", Handler: route.ProjectRoutes},
+		{Prefix: "/publications", Handler: route.PublicationsRoutes},
+		{Prefix: "/skills", Handler: route.SkillRoutes},
+		{Prefix: "/socials", Handler: route.SocialRoutes},
+		{Prefix: "/users", Handler: route.UserRoutes},
 	}
 
 	server.Run(endpoints)

@@ -16,6 +16,19 @@ func New[T any](col *mongo.Collection) *Repository[T] {
 	return &Repository[T]{col: col}
 }
 
+func (r *Repository[T]) Create(input T) (*bson.ObjectID, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	cur, err := r.col.InsertOne(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+
+	id := cur.InsertedID.(bson.ObjectID)
+	return &id, nil
+}
+
 func (r *Repository[T]) FindOne(filter bson.M) (*T, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -38,9 +51,10 @@ func (r *Repository[T]) FindAll() ([]T, error) {
 		return nil, err
 	}
 
-	var results []T
+	results := []T{}
+
 	if err := curr.All(ctx, &results); err != nil {
-		return nil, err
+		return results, err
 	}
 
 	return results, nil
@@ -57,13 +71,14 @@ func (r *Repository[T]) Update(id bson.ObjectID, update bson.M) error {
 	return nil
 }
 
-func (r *Repository[T]) Delete(id bson.ObjectID) error {
+func (r *Repository[T]) Delete(id bson.ObjectID) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	if _, err := r.col.DeleteOne(ctx, bson.M{"_id": id}); err != nil {
-		return err
+	res, err := r.col.DeleteOne(ctx, bson.M{"_id": id})
+	if err != nil {
+		return false, err
 	}
 
-	return nil
+	return res.DeletedCount > 0, nil
 }

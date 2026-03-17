@@ -1,4 +1,4 @@
-package project
+package model
 
 import "go.mongodb.org/mongo-driver/v2/bson"
 
@@ -9,4 +9,8 @@ type Project struct {
 	Start       string        `bson:"start,omitempty"       json:"start"`
 	End         string        `bson:"end,omitempty"         json:"end"`
 	Links       []string      `bson:"links,omitempty"       json:"links"`
+}
+
+func (p Project) GetName() string {
+	return p.Name
 }
