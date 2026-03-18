@@ -1,9 +1,11 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/yashodhanketkar/meapi/src/config"
 	"github.com/yashodhanketkar/meapi/src/model"
@@ -30,6 +32,9 @@ func (c *UserController) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
 	var user model.User
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
@@ -37,13 +42,13 @@ func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	exists, err := c.Svc.GetByField("email", user.Email)
+	exists, err := c.Svc.GetByField(ctx, "email", user.Email)
 	if err != nil || exists != nil {
 		http.Error(w, "User already exists", http.StatusBadRequest)
 		return
 	}
 
-	id, err := c.Svc.Create(user)
+	id, err := c.Svc.Create(ctx, user)
 	if err != nil {
 		http.Error(w, "Failed to create user", http.StatusInternalServerError)
 		return
@@ -58,13 +63,16 @@ func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
 	var input model.User
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Failed to decode user", http.StatusBadRequest)
 		return
 	}
 
-	user, err := c.Svc.GetByField("email", input.Email)
+	user, err := c.Svc.GetByField(ctx, "email", input.Email)
 	if err != nil {
 		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
 		return
@@ -88,13 +96,18 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *UserController) Self(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	fmt.Printf("%+v\n", r.Context().Value("auth"))
+
 	id := r.Context().Value("auth").(*utils.JWTPayload).ID
 	if id == "" {
 		http.Error(w, "Failed to read id", http.StatusBadRequest)
 		return
 	}
 
-	user, err := c.Svc.Get(id)
+	user, err := c.Svc.Get(ctx, id)
 	if err != nil {
 		http.Error(w, "Failed to fetch user: "+err.Error(), http.StatusInternalServerError)
 		return

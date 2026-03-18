@@ -2,7 +2,7 @@ package controller
 
 import (
 	"encoding/json"
-	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/yashodhanketkar/meapi/src/config"
@@ -12,6 +12,14 @@ import (
 
 type Namable interface {
 	GetName() string
+}
+
+type Displayable interface {
+	ToDisplay() any
+}
+
+type Validatable interface {
+	IsValid() bool
 }
 
 type Controller[T Namable] struct {
@@ -25,109 +33,124 @@ func New[T Namable](svc *service.Service[T], name string, jwt *config.JWTHandler
 }
 
 func (c *Controller[T]) Create(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := withTimeout(r)
+	defer cancel()
+
 	var object T
-	err := json.NewDecoder(r.Body).Decode(&object)
-	if err != nil {
-		http.Error(w, "Failed to decode "+c.Name, http.StatusBadRequest)
+
+	if err := decode(r, &object); err != nil {
+		http.Error(w, "invalid"+c.Name, http.StatusBadRequest)
 		return
 	}
 
-	exists, err := c.Svc.GetByField("name", object.GetName())
-	if err == nil || exists != nil {
+	if v, ok := any(object).(Validatable); ok && !v.IsValid() {
+		http.Error(w, "Incorrect "+c.Name, http.StatusBadRequest)
+		return
+	}
+
+	if exists, _ := c.Svc.GetByField(ctx, "name", object.GetName()); exists != nil {
 		http.Error(w, c.Name+" already exists", http.StatusBadRequest)
 		return
 	}
 
-	id, err := c.Svc.Create(object)
+	id, err := c.Svc.Create(ctx, object)
 	if err != nil {
-		http.Error(w, "Failed to create "+c.Name, http.StatusInternalServerError)
+		http.Error(w, "create failed "+c.Name, http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"id":      id,
-		"message": fmt.Sprintf("%s created successfully", c.Name),
-	})
+	responder(
+		w, http.StatusCreated,
+		map[string]interface{}{"id": id, "message": c.Name + " created"},
+	)
 }
 
 func (c *Controller[T]) List(w http.ResponseWriter, r *http.Request) {
-	objects, err := c.Svc.List()
+	ctx, cancel := withTimeout(r)
+	defer cancel()
+
+	objects, err := c.Svc.List(ctx)
 	if err != nil {
-		http.Error(w, "Failed to fetch "+c.Name, http.StatusInternalServerError)
+		http.Error(w, "fetch failed", http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(objects)
+	response := toDisplay(objects)
+	responder(w, http.StatusOK, response)
 }
 
 func (c *Controller[T]) Get(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := withTimeout(r)
+	defer cancel()
+
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` is required", http.StatusBadRequest)
+		http.Error(w, "`id` required", http.StatusBadRequest)
 		return
 	}
 
-	object, err := c.Svc.Get(id)
+	object, err := c.Svc.Get(ctx, id)
 	if err != nil {
-		http.Error(w, "Failed to fetch "+c.Name, http.StatusInternalServerError)
+		http.Error(w, "fetch failed", http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(object)
+	responder(w, http.StatusOK, object)
 }
 
 func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := withTimeout(r)
+	defer cancel()
+
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` is required", http.StatusBadRequest)
+		http.Error(w, "`id` required", http.StatusBadRequest)
+		return
+	}
+
+	bodyByes, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "invalid", http.StatusBadRequest)
+		return
+	}
+
+	var validTmp T
+	json.Unmarshal(bodyByes, &validTmp)
+
+	if err := validate_update[T](validTmp); err != nil {
+		http.Error(w, "invalid "+err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	var update bson.M
-	err := json.NewDecoder(r.Body).Decode(&update)
+	json.Unmarshal(bodyByes, &update)
 
+	object, err := c.Svc.Update(ctx, id, update)
 	if err != nil {
-		http.Error(w, "Failed to decode "+c.Name, http.StatusBadRequest)
+		http.Error(w, "update failed", http.StatusInternalServerError)
 		return
 	}
 
-	object, err := c.Svc.Update(id, update)
-	if err != nil {
-		http.Error(w, "Failed to update "+c.Name, http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		c.Name:    object,
-		"message": c.Name + " updated successfully",
-	})
+	responder(
+		w, http.StatusOK,
+		map[string]interface{}{c.Name: object, "message": c.Name + " updated"})
 }
 
 func (c *Controller[T]) Delete(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := withTimeout(r)
+	defer cancel()
+
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` is required", http.StatusBadRequest)
+		http.Error(w, "`id` required", http.StatusBadRequest)
 		return
 	}
 
-	success, err := c.Svc.Delete(id)
+	success, err := c.Svc.Delete(ctx, id)
 	if err != nil || !success {
 		http.Error(w, "Failed to delete "+c.Name, http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"message": c.Name + " deleted successfully",
-	})
+	responder(w, http.StatusOK, map[string]interface{}{"message": c.Name + " deleted"})
 }

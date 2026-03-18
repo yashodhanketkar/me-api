@@ -14,13 +14,13 @@ func main() {
 	}
 
 	var endpoints = []server.Endpoint{
-		{Prefix: "/educations", Handler: route.EducationRoutes},
-		{Prefix: "/experiences", Handler: route.ExperienceRoutes},
-		{Prefix: "/projects", Handler: route.ProjectRoutes},
-		{Prefix: "/publications", Handler: route.PublicationsRoutes},
-		{Prefix: "/skills", Handler: route.SkillRoutes},
-		{Prefix: "/socials", Handler: route.SocialRoutes},
-		{Prefix: "/users", Handler: route.UserRoutes},
+		{Prefix: "/education", Handler: route.EducationRoutes},
+		{Prefix: "/experience", Handler: route.ExperienceRoutes},
+		{Prefix: "/project", Handler: route.ProjectRoutes},
+		{Prefix: "/publication", Handler: route.PublicationsRoutes},
+		{Prefix: "/skill", Handler: route.SkillRoutes},
+		{Prefix: "/social", Handler: route.SocialRoutes},
+		{Prefix: "/user", Handler: route.UserRoutes},
 	}
 
 	server.Run(endpoints)

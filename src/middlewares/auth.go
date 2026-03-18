@@ -32,6 +32,7 @@ func core(jwtHandler *config.JWTHandler) utils.Middleware {
 			payload, err := jwtHandler.Validate(parts[1])
 			if err != nil {
 				http.Error(w, "Unauthorized: "+err.Error(), http.StatusUnauthorized)
+				return
 			}
 
 			ctx := context.WithValue(r.Context(), "auth", payload)

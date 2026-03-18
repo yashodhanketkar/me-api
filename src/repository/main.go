@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -16,10 +15,7 @@ func New[T any](col *mongo.Collection) *Repository[T] {
 	return &Repository[T]{col: col}
 }
 
-func (r *Repository[T]) Create(input T) (*bson.ObjectID, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
+func (r *Repository[T]) Create(ctx context.Context, input T) (*bson.ObjectID, error) {
 	cur, err := r.col.InsertOne(ctx, input)
 	if err != nil {
 		return nil, err
@@ -29,10 +25,7 @@ func (r *Repository[T]) Create(input T) (*bson.ObjectID, error) {
 	return &id, nil
 }
 
-func (r *Repository[T]) FindOne(filter bson.M) (*T, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
+func (r *Repository[T]) FindOne(ctx context.Context, filter bson.M) (*T, error) {
 	var result T
 	err := r.col.FindOne(ctx, filter).Decode(&result)
 	if err != nil {
@@ -42,10 +35,7 @@ func (r *Repository[T]) FindOne(filter bson.M) (*T, error) {
 	return &result, nil
 }
 
-func (r *Repository[T]) FindAll() ([]T, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
+func (r *Repository[T]) FindAll(ctx context.Context) ([]T, error) {
 	curr, err := r.col.Find(ctx, bson.M{})
 	if err != nil {
 		return nil, err
@@ -60,21 +50,16 @@ func (r *Repository[T]) FindAll() ([]T, error) {
 	return results, nil
 }
 
-func (r *Repository[T]) Update(id bson.ObjectID, update bson.M) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if _, err := r.col.UpdateByID(ctx, id, update); err != nil {
-		return err
+func (r *Repository[T]) Update(ctx context.Context, id bson.ObjectID, update bson.M) (bool, error) {
+	res, err := r.col.UpdateByID(ctx, id, bson.M{"$set": update})
+	if err != nil {
+		return false, err
 	}
 
-	return nil
+	return res.ModifiedCount > 0, nil
 }
 
-func (r *Repository[T]) Delete(id bson.ObjectID) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
+func (r *Repository[T]) Delete(ctx context.Context, id bson.ObjectID) (bool, error) {
 	res, err := r.col.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return false, err

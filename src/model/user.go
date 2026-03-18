@@ -16,7 +16,7 @@ type UserDisplay struct {
 }
 
 // removes sensitive data
-func (u User) ToDisplay() *UserDisplay {
+func (u User) ToDisplay() any {
 	return &UserDisplay{
 		ID:    u.ID,
 		Email: u.Email,
