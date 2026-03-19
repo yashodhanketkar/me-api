@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"time"
 
@@ -47,4 +48,19 @@ func responder(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(data)
+}
+
+func fail(
+	w http.ResponseWriter, err error, status int,
+	name, pattern, message string,
+) {
+
+	// log message to console
+	log.Printf(
+		"\033[31m[ERROR] %s %s %v\033[0m\n",
+		name, pattern, err.Error(),
+	)
+
+	// send error message to client
+	http.Error(w, message, http.StatusInternalServerError)
 }

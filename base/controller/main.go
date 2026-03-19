@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
@@ -33,23 +34,24 @@ func (c *Controller[T]) Create(w http.ResponseWriter, r *http.Request) {
 	var object T
 
 	if err := decode(r, &object); err != nil {
-		http.Error(w, "invalid"+c.Name, http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
 	if v, ok := any(object).(utils.Validatable); ok && !v.IsValid() {
-		http.Error(w, "Incorrect "+c.Name, http.StatusBadRequest)
+		err := errors.New("Field validation failed")
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
-	if exists, _ := c.Svc.GetByField(ctx, "name", object.GetName()); exists != nil {
-		http.Error(w, c.Name+" already exists", http.StatusBadRequest)
+	if exists, err := c.Svc.GetByField(ctx, "name", object.GetName()); exists != nil {
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "already exists")
 		return
 	}
 
 	id, err := c.Svc.Create(ctx, object)
 	if err != nil {
-		http.Error(w, "create failed "+c.Name, http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "create failed")
 		return
 	}
 
@@ -65,7 +67,7 @@ func (c *Controller[T]) List(w http.ResponseWriter, r *http.Request) {
 
 	objects, err := c.Svc.List(ctx)
 	if err != nil {
-		http.Error(w, "fetch failed", http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "fetch failed")
 		return
 	}
 
@@ -79,13 +81,14 @@ func (c *Controller[T]) Get(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` required", http.StatusBadRequest)
+		err := errors.New("`id` required")
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
 		return
 	}
 
 	object, err := c.Svc.Get(ctx, id)
 	if err != nil {
-		http.Error(w, "fetch failed", http.StatusInternalServerError)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "fetch failed")
 		return
 	}
 
@@ -98,13 +101,14 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` required", http.StatusBadRequest)
+		err := errors.New("`id` required")
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
 		return
 	}
 
 	bodyByes, err := io.ReadAll(r.Body)
 	if err != nil {
-		http.Error(w, "invalid", http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
@@ -112,7 +116,7 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 	json.Unmarshal(bodyByes, &validTmp)
 
 	if err := validate_update[T](validTmp); err != nil {
-		http.Error(w, "invalid "+err.Error(), http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
@@ -121,7 +125,7 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 
 	object, err := c.Svc.Update(ctx, id, update)
 	if err != nil {
-		http.Error(w, "update failed", http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "update failed")
 		return
 	}
 
@@ -136,13 +140,14 @@ func (c *Controller[T]) Delete(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "`id` required", http.StatusBadRequest)
+		err := errors.New("`id` required")
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
 		return
 	}
 
 	success, err := c.Svc.Delete(ctx, id)
 	if err != nil || !success {
-		http.Error(w, "Failed to delete "+c.Name, http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "failed to delete")
 		return
 	}
 
