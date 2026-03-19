@@ -3,9 +3,10 @@ package main
 import (
 	"log"
 
+	"louapi/base"
+	"louapi/server"
+
 	"github.com/joho/godotenv"
-	"github.com/yashodhanketkar/meapi/src/route"
-	"github.com/yashodhanketkar/meapi/src/server"
 )
 
 func main() {
@@ -14,13 +15,13 @@ func main() {
 	}
 
 	var endpoints = []server.Endpoint{
-		{Prefix: "/education", Handler: route.EducationRoutes},
-		{Prefix: "/experience", Handler: route.ExperienceRoutes},
-		{Prefix: "/project", Handler: route.ProjectRoutes},
-		{Prefix: "/publication", Handler: route.PublicationsRoutes},
-		{Prefix: "/skill", Handler: route.SkillRoutes},
-		{Prefix: "/social", Handler: route.SocialRoutes},
-		{Prefix: "/user", Handler: route.UserRoutes},
+		{Prefix: "/education", Handler: base.EducationRoutes},
+		{Prefix: "/experience", Handler: base.ExperienceRoutes},
+		{Prefix: "/project", Handler: base.ProjectRoutes},
+		{Prefix: "/publication", Handler: base.PublicationsRoutes},
+		{Prefix: "/skill", Handler: base.SkillRoutes},
+		{Prefix: "/social", Handler: base.SocialRoutes},
+		{Prefix: "/user", Handler: base.UserRoutes},
 	}
 
 	server.Run(endpoints)
