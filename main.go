@@ -1,7 +1,7 @@
 package main
 
 import (
-	"log"
+	"os"
 
 	"louapi/base"
 	"louapi/server"
@@ -10,8 +10,8 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Fatal("Error loading .env file")
+	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") == "" {
+		_ = godotenv.Load()
 	}
 
 	var endpoints = []server.Endpoint{

@@ -11,6 +11,7 @@ Features
 -	RESTful API
 -	Generic models
 -	Logging
+-	Terraform deployment
 
 ### License
 

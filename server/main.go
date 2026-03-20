@@ -2,9 +2,13 @@ package server
 
 import (
 	"net/http"
+	"os"
 
 	"louapi/config"
 	"louapi/middlewares"
+
+	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
 func Run(endpoints []Endpoint) {
@@ -15,6 +19,17 @@ func Run(endpoints []Endpoint) {
 
 	handler := addMiddlewares(mainMux, middlewares.Logger) // handle common middlewares
 
-	// start server
+	// start server - lambda
+	if isLambda() {
+		adapter := httpadapter.New(handler)
+		lambda.Start(adapter.ProxyWithContext)
+		return
+	}
+
+	// start server - local
 	start(handler)
+}
+
+func isLambda() bool {
+	return os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != ""
 }

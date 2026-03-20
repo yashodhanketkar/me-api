@@ -16,6 +16,11 @@ build: clean
 	@CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o out/$(PROJECT_NAME)
 	@upx --best --lzma out/$(PROJECT_NAME)
 
+build-lambda: clean
+	@mkdir -p out
+	@GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o out/bootstrap 
+	@cd out && zip functions.zip bootstrap
+
 test:
 	@go test -v ./...
 
