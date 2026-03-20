@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -21,7 +22,10 @@ func (r *Repository[T]) Create(ctx context.Context, input T) (*bson.ObjectID, er
 		return nil, err
 	}
 
-	id := cur.InsertedID.(bson.ObjectID)
+	id, ok := cur.InsertedID.(bson.ObjectID)
+	if !ok {
+		return nil, fmt.Errorf("unexpected ID type %T", cur.InsertedID)
+	}
 	return &id, nil
 }
 
@@ -40,6 +44,7 @@ func (r *Repository[T]) FindAll(ctx context.Context) ([]T, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer curr.Close(ctx)
 
 	results := []T{}
 

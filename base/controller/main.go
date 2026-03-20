@@ -44,8 +44,12 @@ func (c *Controller[T]) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if exists, err := c.Svc.GetByField(ctx, "name", object.GetName()); exists != nil {
-		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "already exists")
+	exists, err := c.Svc.GetByField(ctx, "name", object.GetName())
+	if err != nil {
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "unexepcted error")
+		return
+	} else if exists != nil {
+		fail(w, errors.New("already exists"), http.StatusBadRequest, c.Name, r.Pattern, "already exists")
 		return
 	}
 
@@ -88,7 +92,7 @@ func (c *Controller[T]) Get(w http.ResponseWriter, r *http.Request) {
 
 	object, err := c.Svc.Get(ctx, id)
 	if err != nil {
-		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "fetch failed")
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "fetch failed")
 		return
 	}
 
@@ -121,7 +125,10 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var update bson.M
-	json.Unmarshal(bodyByes, &update)
+	if err := json.Unmarshal(bodyByes, &update); err != nil {
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
+		return
+	}
 
 	object, err := c.Svc.Update(ctx, id, update)
 	if err != nil {

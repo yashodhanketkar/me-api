@@ -35,7 +35,7 @@ func core(jwtHandler *config.JWTHandler) utils.Middleware {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), "auth", payload)
+			ctx := context.WithValue(r.Context(), utils.AuthKey, payload)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

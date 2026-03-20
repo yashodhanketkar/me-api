@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -38,19 +39,19 @@ func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 	var user model.User
 	err := json.NewDecoder(r.Body).Decode(&user)
 	if err != nil {
-		http.Error(w, "Failed to decode user", http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
 	exists, err := c.Svc.GetByField(ctx, "email", user.Email)
 	if err != nil || exists != nil {
-		http.Error(w, "User already exists", http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "already exists")
 		return
 	}
 
 	id, err := c.Svc.Create(ctx, user)
 	if err != nil {
-		http.Error(w, "Failed to create user", http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "create failed")
 		return
 	}
 
@@ -68,19 +69,19 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 
 	var input model.User
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Failed to decode user", http.StatusBadRequest)
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
 	user, err := c.Svc.GetByField(ctx, "email", input.Email)
-	if err != nil {
-		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+	if err != nil || user == nil {
+		fail(w, err, http.StatusUnauthorized, c.Name, r.Pattern, "invalid credentials")
 		return
 	}
 
 	err = config.VerifyPassword(input.Password, user.Password)
 	if err != nil {
-		http.Error(w, "Failed to verify password: "+err.Error(), http.StatusInternalServerError)
+		fail(w, err, http.StatusUnauthorized, c.Name, r.Pattern, "verify failed")
 		return
 	}
 
@@ -88,7 +89,7 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 	fmt.Printf("%+v\n", user.ID.Hex())
 
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"token":   token,
 		"message": "login successful",
@@ -99,17 +100,22 @@ func (c *UserController) Self(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
-	fmt.Printf("%+v\n", r.Context().Value("auth"))
+	payload, ok := r.Context().Value(utils.AuthKey).(*utils.JWTPayload)
+	if !ok {
+		fail(w, errors.New("`id` required"), http.StatusBadRequest, c.Name, r.Pattern, "invalid")
+		return
+	}
 
-	id := r.Context().Value("auth").(*utils.JWTPayload).ID
+	id := payload.ID
+
 	if id == "" {
-		http.Error(w, "Failed to read id", http.StatusBadRequest)
+		fail(w, errors.New("`id` required"), http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
 
 	user, err := c.Svc.Get(ctx, id)
 	if err != nil {
-		http.Error(w, "Failed to fetch user: "+err.Error(), http.StatusInternalServerError)
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "fetch failed")
 		return
 	}
 

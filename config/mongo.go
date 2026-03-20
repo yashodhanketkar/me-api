@@ -11,19 +11,31 @@ import (
 )
 
 var DB *mongo.Database
+var client *mongo.Client
 
 func ConnectMongo() {
+	if client != nil {
+		return
+	}
+
 	uri := os.Getenv("MONGO_URI")
 	if uri == "" {
 		log.Fatal("MONGO_URI is not set")
 	}
 
-	_, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	client, err := mongo.Connect(options.Client().ApplyURI(uri))
+	var err error
+
+	opts := options.Client().ApplyURI(uri).SetMaxPoolSize(5)
+	client, err = mongo.Connect(opts)
 	if err != nil {
 		log.Fatalf("Error connecting to mongodb: %v", err)
+	}
+
+	if err := client.Ping(ctx, nil); err != nil {
+		log.Fatalf("Error pinging mongodb: %v", err)
 	}
 
 	DB = client.Database("resume")

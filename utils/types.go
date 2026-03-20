@@ -19,3 +19,9 @@ type Displayable interface {
 type Validatable interface {
 	IsValid() bool
 }
+
+type CtxKey string
+
+const (
+	AuthKey CtxKey = "auth"
+)

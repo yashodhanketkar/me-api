@@ -14,7 +14,7 @@ import (
 
 func start(handler http.Handler) {
 	port := os.Getenv("PORT")
-	if port != "" {
+	if port == "" {
 		port = "5000"
 	}
 
