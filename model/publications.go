@@ -11,6 +11,7 @@ type Publications struct {
 	Date        string        `bson:"date,omitempty"        json:"date"`
 	Doi         string        `bson:"doi,omitempty"         json:"doi"`
 	Journal     string        `bson:"journal,omitempty"     json:"journal"`
+	Featured    bool          `bson:"featured,omitempty"    json:"featured"`
 }
 
 func (r Publications) GetName() string {

@@ -23,12 +23,17 @@ func ConnectMongo() {
 		log.Fatal("MONGO_URI is not set")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
 	var err error
 
-	opts := options.Client().ApplyURI(uri).SetMaxPoolSize(5)
+	opts := options.Client().
+		ApplyURI(uri).
+		SetMaxPoolSize(20).
+		SetMinPoolSize(5).
+		SetMaxConnIdleTime(5 * time.Minute)
+
 	client, err = mongo.Connect(opts)
 	if err != nil {
 		log.Fatalf("Error connecting to mongodb: %v", err)

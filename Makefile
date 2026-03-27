@@ -10,6 +10,9 @@ dev:
 run: build
 	@out/$(PROJECT_NAME)
 
+build-dev: clean
+	@go build -o out/$(PROJECT_NAME)
+
 build: clean
 	@chmod +x check.sh && ./check.sh
 	@mkdir -p out

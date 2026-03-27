@@ -11,6 +11,7 @@ import (
 	"louapi/utils"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type Controller[T utils.Namable] struct {
@@ -45,7 +46,7 @@ func (c *Controller[T]) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	exists, err := c.Svc.GetByField(ctx, "name", object.GetName())
-	if err != nil {
+	if err != nil && err != mongo.ErrNoDocuments {
 		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "unexepcted error")
 		return
 	} else if exists != nil {

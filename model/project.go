@@ -8,7 +8,9 @@ type Project struct {
 	Description string        `bson:"description,omitempty" json:"description"`
 	Start       string        `bson:"start,omitempty"       json:"start"`
 	End         string        `bson:"end,omitempty"         json:"end"`
+	Source      string        `bson:"source,omitempty"      json:"source"`
 	Links       []string      `bson:"links,omitempty"       json:"links"`
+	Featured    bool          `bson:"featured,omitempty"    json:"featured"`
 }
 
 func (p Project) GetName() string {
