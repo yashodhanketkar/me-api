@@ -17,11 +17,7 @@ func Run(endpoints []Endpoint) {
 	mainMux := http.NewServeMux()
 	RouteStaging(mainMux, jwtHandler, endpoints)
 
-	handler := addMiddlewares(
-		mainMux,
-		middlewares.Logger,
-		middlewares.Cors,
-	) // handle common middlewares
+	handler := addMiddlewares(mainMux, middlewares.Logger) // handle common middlewares
 
 	// start server - lambda
 	if isLambda() {
