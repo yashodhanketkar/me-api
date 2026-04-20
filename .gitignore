@@ -52,3 +52,7 @@ dev/
 .env
 .env.prod
 .env.test
+
+# SonarQube
+.scannerwork/
+sonar-project.properties

@@ -12,6 +12,8 @@ import (
 	"louapi/config"
 	"louapi/model"
 	"louapi/utils"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type UserController struct {
@@ -44,9 +46,14 @@ func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	exists, err := c.Svc.GetByField(ctx, "email", user.Email)
-	if err != nil || exists != nil {
+	if err == nil || err != mongo.ErrNoDocuments || exists != nil {
 		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "already exists")
 		return
+	}
+
+	user.Password, err = config.HashPassword(user.Password)
+	if err != nil {
+		fail(w, err, http.StatusInternalServerError, c.Name, r.Pattern, "hash failed")
 	}
 
 	id, err := c.Svc.Create(ctx, user)
@@ -55,7 +62,7 @@ func (c *UserController) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(utils.ContentType, utils.ContentTypeJSON)
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"id":      id,
@@ -88,7 +95,7 @@ func (c *UserController) Login(w http.ResponseWriter, r *http.Request) {
 	token := c.Controller.JWTHandler.Generate(&utils.JWTPayload{ID: user.ID.Hex()})
 	fmt.Printf("%+v\n", user.ID.Hex())
 
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(utils.ContentType, utils.ContentTypeJSON)
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"token":   token,
@@ -121,7 +128,7 @@ func (c *UserController) Self(w http.ResponseWriter, r *http.Request) {
 
 	safeUser := user.ToDisplay()
 
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(utils.ContentType, utils.ContentTypeJSON)
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(safeUser)
 }

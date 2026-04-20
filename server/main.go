@@ -26,6 +26,8 @@ func Run(endpoints []Endpoint) {
 		return
 	}
 
+	handler = addMiddlewares(handler, middlewares.Cors)
+
 	// start server - local
 	start(handler)
 }

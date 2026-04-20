@@ -86,8 +86,8 @@ func (c *Controller[T]) Get(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		err := errors.New("`id` required")
-		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
+		err := utils.ErrIdRequired
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, err.Error())
 		return
 	}
 
@@ -106,8 +106,8 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		err := errors.New("`id` required")
-		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
+		err := utils.ErrIdRequired
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, err.Error())
 		return
 	}
 
@@ -120,7 +120,7 @@ func (c *Controller[T]) Update(w http.ResponseWriter, r *http.Request) {
 	var validTmp T
 	json.Unmarshal(bodyByes, &validTmp)
 
-	if err := validate_update[T](validTmp); err != nil {
+	if err := validateUpdate[T](validTmp); err != nil {
 		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "invalid")
 		return
 	}
@@ -148,8 +148,8 @@ func (c *Controller[T]) Delete(w http.ResponseWriter, r *http.Request) {
 
 	id := r.PathValue("id")
 	if id == "" {
-		err := errors.New("`id` required")
-		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, "`id` required")
+		err := utils.ErrIdRequired
+		fail(w, err, http.StatusBadRequest, c.Name, r.Pattern, err.Error())
 		return
 	}
 

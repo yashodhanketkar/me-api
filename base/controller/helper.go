@@ -28,7 +28,7 @@ func toDisplay[T any](objects []T) any {
 	return displayList
 }
 
-func validate_update[T any](obj T) error {
+func validateUpdate[T any](obj T) error {
 	if v, ok := any(obj).(utils.Validatable); ok && !v.IsValid() {
 		return errors.New("failed to validate")
 	}
