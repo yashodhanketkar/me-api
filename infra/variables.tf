@@ -1,3 +1,5 @@
+# INFO: variables ------------------------------------------------------------------------
+
 variable "jwt_secret" {
   type      = string
   sensitive = true

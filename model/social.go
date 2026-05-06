@@ -10,6 +10,7 @@ const (
 	GitHub   SocialType = "github"
 	Web      SocialType = "web"
 	ORCID    SocialType = "orcid"
+	YOUTUBE  SocialType = "youtube"
 )
 
 type Social struct {
@@ -25,7 +26,7 @@ func (s Social) GetName() string {
 
 func (s Social) IsValid() bool {
 	switch s.Type {
-	case LinkedIn, Home, GitHub, Web, ORCID:
+	case LinkedIn, Home, GitHub, Web, ORCID, YOUTUBE:
 		return true
 	default:
 		return false

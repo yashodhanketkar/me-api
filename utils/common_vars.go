@@ -4,7 +4,8 @@ import "errors"
 
 var (
 	// errors
-	ErrIdRequired = errors.New("`id` required")
+	ErrIdRequired    = errors.New("`id` required")
+	ErrPasswordEmpty = errors.New("password can't be empty")
 )
 
 const (
