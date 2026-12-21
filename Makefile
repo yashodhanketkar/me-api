@@ -13,7 +13,7 @@ run: build
 build-dev: clean
 	@go build -o out/$(PROJECT_NAME)
 
-build: clean
+build:
 	@chmod +x check.sh && ./check.sh
 	@mkdir -p out
 	@CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o out/$(PROJECT_NAME)

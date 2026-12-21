@@ -25,7 +25,8 @@ func Run(endpoints []Endpoint) {
 
 	// start server - lambda
 	if isLambda() {
-		adapter := httpadapter.New(handler)
+		lambdaHandler := addMiddlewares(handler, middlewares.OptionsPreflight)
+		adapter := httpadapter.New(lambdaHandler)
 		lambda.Start(adapter.ProxyWithContext)
 		return
 	}

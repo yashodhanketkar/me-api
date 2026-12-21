@@ -6,6 +6,9 @@ resource "aws_apigatewayv2_api" "http_api" {
 
   cors_configuration {
     allow_origins = [
+      "https://admin.yashodhanketkar.com",
+      "https://yashodhan-ketkar-admin.web.app",
+      "https://yashodhanketkar.com",
       "https://yashodhan-ketkar.web.app",
       "http://localhost:5173"
     ]
